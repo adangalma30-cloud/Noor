@@ -56,3 +56,10 @@ npx tsc src/lib/startup.ts --ignoreConfig --module commonjs --target es2020 \
   --moduleResolution node10 --ignoreDeprecations 6.0 --esModuleInterop --skipLibCheck --outDir "$SMOKE"
 
 node scripts/startup-smoke.test.cjs
+
+# Cycle guard (0.0.5): the reminder/store modules must load in ANY require order.
+# (A store <-> reminders cycle once crashed the app when a route loaded first.)
+npx tsc src/lib/reminders.ts --ignoreConfig --module commonjs --target es2020 \
+  --moduleResolution node10 --ignoreDeprecations 6.0 --esModuleInterop --skipLibCheck --outDir "$SMOKE"
+node -e "require('./.smoke/lib/reminders.js'); require('./.smoke/lib/store.js'); console.log('cycle-guard order A (reminders first): OK');"
+node -e "require('./.smoke/lib/store.js'); require('./.smoke/lib/reminders.js'); console.log('cycle-guard order B (store first): OK');"

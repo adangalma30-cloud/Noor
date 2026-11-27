@@ -13,7 +13,7 @@ import type {
   Settings,
 } from '../types';
 import { newSequence, normalizeSequence } from './tasbeeh';
-import { DEFAULT_REMINDER_PREFS } from './reminders';
+import { DEFAULT_REMINDER_PREFS } from './reminderSpecs';
 
 const SETTINGS_KEY = 'noor.settings.v1';
 const PROGRESS_KEY = 'noor.progress.v1';
