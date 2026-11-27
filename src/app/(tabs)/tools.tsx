@@ -5,6 +5,10 @@ import { Icon, Screen, SectionTitle, Sub, Title } from '../../components/ui';
 import { Radius, Spacing, useTheme } from '../../theme';
 
 const TOOLS: { icon: string; title: string; desc: string; href: string }[] = [
+  { icon: 'clock', title: 'Prayer times', desc: 'Adjust individual prayers, reset to calculated', href: '/prayer-edit' },
+  { icon: 'moon', title: 'Ramadan', desc: 'Countdown, Ramadan mode and fasting tracker', href: '/ramadan' },
+  { icon: 'star', title: 'Daily features', desc: 'Verse of the day, duas, adhkar and Quran goal', href: '/daily' },
+  { icon: 'megaphone', title: 'Smart notifications', desc: 'Prayer alerts, daily reminders, Ramadan and Jummah', href: '/reminders' },
   { icon: 'hands', title: 'Tasbeeh', desc: 'Digital counter with targets and saved totals', href: '/tasbeeh' },
   { icon: 'compass', title: 'Qibla compass', desc: 'Direction to the Kaaba from your location', href: '/qibla' },
   { icon: 'calendar', title: 'Hijri calendar', desc: 'Islamic month view with events', href: '/calendar' },

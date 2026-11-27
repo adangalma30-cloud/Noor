@@ -1,9 +1,10 @@
 import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, Alert, Pressable, Text, TextInput, View } from 'react-native';
 import cities from '../data/cities.json';
 import { Icon, Screen, Sub } from '../components/ui';
+import { anyOverrides } from '../lib/prayerOverrides';
 import { setCity, setGpsLocation, updateSettings, useSettings } from '../lib/store';
 import { rescheduleAll } from '../lib/schedule';
 import type { City } from '../types';
@@ -39,10 +40,27 @@ export default function CityPicker() {
     return out;
   }, [query]);
 
+  // 0.0.5: moving location must offer the choice to keep manual prayer edits.
   const pick = (c: City) => {
-    setCity(c);
-    rescheduleAll().catch(() => {});
-    router.back();
+    const apply = (keep: boolean) => {
+      if (keep) updateSettings({ preserveOverridesOnMove: true });
+      else updateSettings({ prayerOverrides: {}, preserveOverridesOnMove: false });
+      setCity(c);
+      rescheduleAll().catch(() => {});
+      router.back();
+    };
+    if (anyOverrides(settings.prayerOverrides)) {
+      Alert.alert(
+        'Keep manual prayer adjustments?',
+        'You have manually adjusted prayer times. Keep them at this new location, or reset to calculated times?',
+        [
+          { text: 'Reset to calculated', style: 'destructive', onPress: () => apply(false) },
+          { text: 'Keep adjustments', onPress: () => apply(true) },
+        ],
+      );
+    } else {
+      apply(true);
+    }
   };
 
   const useGps = async () => {
@@ -51,9 +69,25 @@ export default function CityPicker() {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') return;
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      setGpsLocation(pos.coords.latitude, pos.coords.longitude, 'Current location');
-      rescheduleAll().catch(() => {});
-      router.back();
+      const apply = (keep: boolean) => {
+        if (keep) updateSettings({ preserveOverridesOnMove: true });
+        else updateSettings({ prayerOverrides: {}, preserveOverridesOnMove: false });
+        setGpsLocation(pos.coords.latitude, pos.coords.longitude, 'Current location');
+        rescheduleAll().catch(() => {});
+        router.back();
+      };
+      if (anyOverrides(settings.prayerOverrides)) {
+        Alert.alert(
+          'Keep manual prayer adjustments?',
+          'You have manually adjusted prayer times. Keep them at this new location, or reset to calculated times?',
+          [
+            { text: 'Reset to calculated', style: 'destructive', onPress: () => apply(false) },
+            { text: 'Keep adjustments', onPress: () => apply(true) },
+          ],
+        );
+      } else {
+        apply(true);
+      }
     } finally {
       setGpsBusy(false);
     }

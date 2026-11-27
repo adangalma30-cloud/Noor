@@ -72,6 +72,39 @@ export function modeFromLayers(arabic: boolean, translit: boolean, translation: 
 
 export type TranslationLang = 'en' | 'sw';
 
+/** Manual override for an individual prayer time (0.0.5). */
+export type PrayerOverride =
+  | { mode: 'offset'; minutes: number }
+  | { mode: 'time'; hh: number; mm: number };
+
+export type ReminderId =
+  | 'adhkarMorning'
+  | 'adhkarEvening'
+  | 'quranDaily'
+  | 'jummah'
+  | 'ramadanMilestones'
+  | 'suhoor'
+  | 'iftar'
+  | 'laylatulQadr';
+
+export interface ReminderPref {
+  enabled: boolean;
+  /** HH:MM local time for daily reminders. */
+  time: string;
+  /** Minutes before the anchor event (suhoor = before Fajr). */
+  leadMinutes: number;
+}
+
+export type HomeCardId =
+  | 'nextPrayer'
+  | 'schedule'
+  | 'ramadan'
+  | 'verse'
+  | 'dhikr'
+  | 'quranProgress'
+  | 'hijri'
+  | 'qibla';
+
 export interface Settings {
   locationMode: 'auto' | 'manual';
   city: City | null;
@@ -97,6 +130,30 @@ export interface Settings {
   vibrateEnabled: boolean;
   vibrateOnCount: boolean;
   vibrateOnTarget: boolean;
+  /** Per-prayer manual time overrides (0.0.5). */
+  prayerOverrides: Partial<Record<PrayerKey, PrayerOverride>>;
+  /** Keep manual adjustments when location/method changes (asked in-app). */
+  preserveOverridesOnMove: boolean;
+  /** Smart reminders (0.0.5). */
+  reminders: Record<ReminderId, ReminderPref>;
+  reminderSound: string;
+  reminderVibrate: boolean;
+  /** Home dashboard cards (0.0.5). */
+  homeCards: Record<HomeCardId, boolean>;
+  /** Show Mawlid in the calendar (optional; many communities differ). */
+  mawlidDisplay: boolean;
+  /** Expected first day of Ramadan as YYYY-MM-DD (manual moon-sighting adjust). */
+  ramadanManualDate: string | null;
+  /** Automatically switch to Ramadan mode during Ramadan. */
+  ramadanModeAuto: boolean;
+  /** Manual Ramadan mode switch. */
+  ramadanModeActive: boolean;
+  /** Laylat al-Qadr reminders on odd nights only (else every night of the last ten). */
+  laylatulQadrOddNights: boolean;
+  /** Include the Surah Al-Kahf note in the Jummah reminder. */
+  jummahKahf: boolean;
+  /** NOOR Premium entitlement (billing integration point). */
+  premium: boolean;
 }
 
 export type DhikrItem = {
@@ -126,6 +183,8 @@ export type DhikrDayStats = {
   cycles: number;
 };
 
+export type DhikrSlot = 'morning' | 'evening' | 'sleep' | 'afterPrayer';
+
 export interface Progress {
   bookmarks: Record<string, boolean>;
   lastRead: { surah: number; ayah: number } | null;
@@ -135,6 +194,12 @@ export interface Progress {
   namesFavs: Record<string, boolean>;
   tasbeehSeq: TasbeehSequence;
   dhikrStats: Record<string, DhikrDayStats>;
+  /** Ramadan fasting tracker (0.0.5): dayKey -> fasted. */
+  fastingLog: Record<string, boolean>;
+  /** Daily Adhkar completion (0.0.5): dayKey -> slot -> done. */
+  adhkarLog: Record<string, Partial<Record<DhikrSlot, boolean>>>;
+  /** Dua-of-the-day bookmarks (0.0.5): dua id -> true. */
+  duaFavs: Record<string, boolean>;
 }
 
 export interface AdhanTrack {

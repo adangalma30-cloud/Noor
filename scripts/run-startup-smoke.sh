@@ -6,7 +6,8 @@ cd "$(dirname "$0")/.."
 
 SMOKE=.smoke
 rm -rf "$SMOKE/lib" "$SMOKE/types.js" "$SMOKE/node_modules"
-mkdir -p "$SMOKE/node_modules/react" "$SMOKE/node_modules/@react-native-async-storage/async-storage"
+mkdir -p "$SMOKE/node_modules/react" "$SMOKE/node_modules/@react-native-async-storage/async-storage" \
+  "$SMOKE/node_modules/expo-notifications" "$SMOKE/node_modules/expo-modules-core"
 
 cat > "$SMOKE/node_modules/react/index.js" << 'EOF'
 exports.useSyncExternalStore = function () { throw new Error('hooks not available in smoke test'); };
@@ -28,6 +29,28 @@ module.exports.default = store;
 EOF
 echo '{"name":"@react-native-async-storage/async-storage","version":"0.0.0","main":"index.js"}' \
   > "$SMOKE/node_modules/@react-native-async-storage/async-storage/package.json"
+
+# Notification scheduling is exercised only on device; module-load stubs keep
+# the startup tree requireable (0.0.5 adds reminders + widget sync to startup).
+cat > "$SMOKE/node_modules/expo-notifications/index.js" << 'EOF'
+exports.SchedulableTriggerInputTypes = { DATE: 'date', TIME_INTERVAL: 'timeInterval' };
+exports.AndroidImportance = { HIGH: 4, DEFAULT: 3 };
+exports.setNotificationHandler = function () {};
+exports.setNotificationChannelAsync = async function () {};
+exports.requestPermissionsAsync = async function () { return { status: 'granted' }; };
+exports.getPermissionsAsync = async function () { return { status: 'granted' }; };
+exports.scheduleNotificationAsync = async function () { return 'stub'; };
+exports.cancelAllScheduledNotificationsAsync = async function () {};
+exports.getAllScheduledNotificationsAsync = async function () { return []; };
+EOF
+echo '{"name":"expo-notifications","version":"0.0.0","main":"index.js"}' > "$SMOKE/node_modules/expo-notifications/package.json"
+
+cat > "$SMOKE/node_modules/expo-modules-core/index.js" << 'EOF'
+exports.Platform = { OS: 'web' };
+exports.requireNativeModule = function () { return {}; };
+exports.requireOptionalNativeModule = function () { return null; };
+EOF
+echo '{"name":"expo-modules-core","version":"0.0.0","main":"index.js"}' > "$SMOKE/node_modules/expo-modules-core/package.json"
 
 npx tsc src/lib/startup.ts --ignoreConfig --module commonjs --target es2020 \
   --moduleResolution node10 --ignoreDeprecations 6.0 --esModuleInterop --skipLibCheck --outDir "$SMOKE"

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { Card, Chip, Divider, Icon, Row, Screen, SectionTitle, Segmented, Sub, Title } from '../../components/ui';
 import { METHOD_LABELS, updateSettings, useSettings } from '../../lib/store';
+import { anyOverrides } from '../../lib/prayerOverrides';
 import { rescheduleAll } from '../../lib/schedule';
 import { QURAN_DISPLAY_MODES, type MethodId, type QuranDisplayMode } from '../../types';
 import { Radius, Spacing, useTheme } from '../../theme';
@@ -40,6 +41,30 @@ export default function SettingsScreen() {
   const [gpsBusy, setGpsBusy] = useState(false);
   const [methodOpen, setMethodOpen] = useState(false);
 
+  // 0.0.5: changing calculation inputs must offer the choice to keep manual prayer edits.
+  const changeWithOverridePrompt = (changes: Parameters<typeof updateSettings>[0]) => {
+    const apply = (keep: boolean) => {
+      updateSettings(
+        keep
+          ? { ...changes, preserveOverridesOnMove: true }
+          : { ...changes, prayerOverrides: {}, preserveOverridesOnMove: false },
+      );
+      rescheduleAll().catch(() => {});
+    };
+    if (anyOverrides(settings.prayerOverrides)) {
+      Alert.alert(
+        'Keep manual prayer adjustments?',
+        'Changing this affects calculated prayer times. Keep your manual adjustments, or reset them to the newly calculated times?',
+        [
+          { text: 'Reset to calculated', style: 'destructive', onPress: () => apply(false) },
+          { text: 'Keep adjustments', onPress: () => apply(true) },
+        ],
+      );
+    } else {
+      apply(true);
+    }
+  };
+
   const useGps = async () => {
     try {
       setGpsBusy(true);
@@ -49,14 +74,29 @@ export default function SettingsScreen() {
         return;
       }
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      updateSettings({
-        locationMode: 'auto',
-        lat: pos.coords.latitude,
-        lng: pos.coords.longitude,
-        label: 'Current location',
-        city: null,
-      });
-      rescheduleAll().catch(() => {});
+      const applyLocation = (keep: boolean) => {
+        updateSettings({
+          locationMode: 'auto',
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          label: 'Current location',
+          city: null,
+          ...(keep ? { preserveOverridesOnMove: true } : { prayerOverrides: {}, preserveOverridesOnMove: false }),
+        });
+        rescheduleAll().catch(() => {});
+      };
+      if (anyOverrides(settings.prayerOverrides)) {
+        Alert.alert(
+          'Keep manual prayer adjustments?',
+          'You have manually adjusted prayer times. Keep them at this new location, or reset to calculated times?',
+          [
+            { text: 'Reset to calculated', style: 'destructive', onPress: () => applyLocation(false) },
+            { text: 'Keep adjustments', onPress: () => applyLocation(true) },
+          ],
+        );
+      } else {
+        applyLocation(true);
+      }
     } catch (e) {
       Alert.alert('Location failed', 'Could not get your position. You can choose a city manually instead.');
     } finally {
@@ -111,8 +151,7 @@ export default function SettingsScreen() {
                 label={METHOD_LABELS[m]}
                 selected={settings.method === m}
                 onPress={() => {
-                  updateSettings({ method: m });
-                  rescheduleAll().catch(() => {});
+                  changeWithOverridePrompt({ method: m });
                   setMethodOpen(false);
                 }}
               />
@@ -124,8 +163,7 @@ export default function SettingsScreen() {
         <Segmented
           value={settings.madhab}
           onChange={(v) => {
-            updateSettings({ madhab: v });
-            rescheduleAll().catch(() => {});
+            changeWithOverridePrompt({ madhab: v });
           }}
           options={[
             { value: 'shafi', label: "Standard (Shafi'i, Maliki, Hanbali)" },
@@ -135,15 +173,32 @@ export default function SettingsScreen() {
         <Divider />
         <Text style={{ color: t.text, fontWeight: '700', marginTop: Spacing.md, marginBottom: Spacing.sm }}>Hijri date adjustment</Text>
         <Stepper
-          label="Days (absorbs moon-sighting drift)"
+          label="Days (−1 / 0 / +1 for moon sighting)"
           value={settings.hijriAdjust > 0 ? `+${settings.hijriAdjust}` : String(settings.hijriAdjust)}
-          onDec={() => updateSettings({ hijriAdjust: Math.max(-2, settings.hijriAdjust - 1) })}
-          onInc={() => updateSettings({ hijriAdjust: Math.min(2, settings.hijriAdjust + 1) })}
+          onDec={() => updateSettings({ hijriAdjust: Math.max(-1, settings.hijriAdjust - 1) })}
+          onInc={() => updateSettings({ hijriAdjust: Math.min(1, settings.hijriAdjust + 1) })}
+        />
+        <Divider />
+        <Row
+          label="Show Mawlid al-Nabi"
+          sub="Optional display in the calendar (many communities observe it)"
+          right={
+            <Pressable onPress={() => updateSettings({ mawlidDisplay: !settings.mawlidDisplay })}>
+              <Icon name="check" size={20} color={settings.mawlidDisplay ? t.primary : t.track} filled={settings.mawlidDisplay} />
+            </Pressable>
+          }
         />
       </Card>
 
       <SectionTitle>Notifications & Adhan</SectionTitle>
       <Card>
+        <Row
+          label="Smart notifications & reminders"
+          sub="Prayer alerts, daily adhkar, Ramadan, Jummah and more"
+          onPress={() => router.push('/reminders')}
+          right={<Icon name="next" size={15} color={t.sub} />}
+        />
+        <Divider />
         <Row
           label="Notify at prayer time"
           right={
@@ -263,6 +318,21 @@ export default function SettingsScreen() {
         />
       </Card>
 
+      <SectionTitle>Tools & features</SectionTitle>
+      <Card>
+        <Row label="Prayer times" sub="Edit, adjust or reset individual prayers" onPress={() => router.push('/prayer-edit')} right={<Icon name="next" size={15} color={t.sub} />} />
+        <Divider />
+        <Row label="Ramadan" sub="Countdown, Ramadan mode and fasting tracker" onPress={() => router.push('/ramadan')} right={<Icon name="next" size={15} color={t.sub} />} />
+        <Divider />
+        <Row label="Daily" sub="Verse of the day, duas, adhkar and Quran goal" onPress={() => router.push('/daily')} right={<Icon name="next" size={15} color={t.sub} />} />
+        <Divider />
+        <Row label="Home dashboard" sub="Choose which cards appear on the home screen" onPress={() => router.push('/')} right={<Icon name="next" size={15} color={t.sub} />} />
+        <Divider />
+        <Row label="NOOR Premium" sub="Optional extras — everything essential stays free" onPress={() => router.push('/premium')} right={<Icon name="next" size={15} color={t.sub} />} />
+        <Divider />
+        <Row label="Support NOOR" sub="Voluntary — never required" onPress={() => router.push('/support')} right={<Icon name="next" size={15} color={t.sub} />} />
+      </Card>
+
       <SectionTitle>About</SectionTitle>
       <Card>
         <Row label="Sources & licenses" sub="Texts, translations and audio provenance" onPress={() => router.push('/licenses')} right={<Icon name="next" size={15} color={t.sub} />} />
@@ -275,7 +345,7 @@ export default function SettingsScreen() {
         }} right={<Icon name="next" size={15} color={t.sub} />} />
         <Divider />
         <Sub style={{ marginTop: Spacing.md, fontSize: 12 }}>
-          Noor v1.0.0 — fully offline prayer companion. No accounts, no tracking, no internet required.
+          NOOR 0.0.5 — fully offline prayer companion. No accounts, no tracking, no internet required.
         </Sub>
       </Card>
       <View style={{ height: 40 }} />

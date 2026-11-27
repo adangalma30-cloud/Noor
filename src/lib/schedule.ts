@@ -3,7 +3,10 @@ import { SchedulableTriggerInputTypes } from 'expo-notifications';
 import { ADHAN_TRACKS } from '../data/audio-assets';
 import { findTrack } from './library';
 import { addDays, dayKey, timesFor } from './prayer';
+import { effectiveDayTimes } from './prayerOverrides';
+import { rescheduleReminders } from './reminders';
 import { getSettings } from './store';
+import { syncWidgets } from './widgets';
 import { PRAYER_KEYS, PRAYER_NAMES, type PrayerKey } from '../types';
 
 export const REMINDER_CHANNEL = 'reminders';
@@ -95,7 +98,8 @@ export async function rescheduleAll(): Promise<number> {
   let count = 0;
   for (let d = 0; d < 7; d++) {
     const day = addDays(now, d);
-    const times = timesFor(day, s);
+    // Manual prayer edits drive the notifications (0.0.5).
+    const times = effectiveDayTimes(timesFor(day, s), s.prayerOverrides);
     for (const key of PRAYER_KEYS) {
       const at = times[key];
       if (at.getTime() <= now.getTime()) continue;
@@ -135,6 +139,19 @@ export async function rescheduleAll(): Promise<number> {
         }
       }
     }
+  }
+  // Smart reminders (0.0.5) ride along with every reschedule so every call
+  // site keeps both layers fresh: prayer notifications + daily reminders.
+  try {
+    count += await rescheduleReminders();
+  } catch {
+    // Reminders must never block prayer scheduling.
+  }
+  // Home-screen widgets mirror the same state.
+  try {
+    syncWidgets(now);
+  } catch {
+    // Widgets are optional.
   }
   return count;
 }

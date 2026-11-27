@@ -16,6 +16,7 @@ import {
   todayKey,
 } from '../lib/tasbeeh';
 import { updateProgress, updateSettings, useProgress, useSettings } from '../lib/store';
+import { syncWidgets } from '../lib/widgets';
 import { Radius, Spacing, arabicStyle, useTheme } from '../theme';
 import type { DhikrItem } from '../types';
 
@@ -102,6 +103,7 @@ export default function TasbeehScreen() {
       dhikrStats,
       tasbeeh: { ...progress.tasbeeh, total: progress.tasbeeh.total + 1 },
     });
+    syncWidgets();
     if (res.completedItem) {
       buzz('target');
       const nextName = res.cycleDone
@@ -121,6 +123,7 @@ export default function TasbeehScreen() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     }
     updateProgress({ tasbeeh: { count: next, total: total + 1, preset: presetAr } });
+    syncWidgets();
   };
 
   const confirmResetSession = () => {

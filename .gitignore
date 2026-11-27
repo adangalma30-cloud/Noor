@@ -48,3 +48,4 @@ quran-audio/
 # smoke-test build output
 .smoke/
 .smoke-tasbeeh/
+.smoke-005/

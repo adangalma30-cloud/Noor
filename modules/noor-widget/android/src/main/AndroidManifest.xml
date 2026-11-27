@@ -1,0 +1,72 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+  <application>
+    <!-- Next-prayer countdown widget -->
+    <receiver
+      android:name=".NextPrayerWidget"
+      android:exported="false"
+      android:label="NOOR — Next prayer">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/next_prayer_widget" />
+    </receiver>
+
+    <!-- Today's prayer times widget -->
+    <receiver
+      android:name=".TodayTimesWidget"
+      android:exported="false"
+      android:label="NOOR — Today's times">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/today_times_widget" />
+    </receiver>
+
+    <!-- Ramadan countdown widget -->
+    <receiver
+      android:name=".RamadanWidget"
+      android:exported="false"
+      android:label="NOOR — Ramadan">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/ramadan_widget" />
+    </receiver>
+
+    <!-- Tasbeeh quick counter widget (tap to count) -->
+    <receiver
+      android:name=".TasbeehWidget"
+      android:exported="false"
+      android:label="NOOR — Tasbeeh">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/tasbeeh_widget" />
+    </receiver>
+
+    <!-- Internal receivers: minute ticks, screen-on refresh, tasbeeh taps, boot -->
+    <receiver android:name=".WidgetTickReceiver" android:exported="false" />
+    <receiver android:name=".TasbeehTapReceiver" android:exported="false">
+      <intent-filter>
+        <action android:name="expo.modules.noorwidget.ACTION_TASBEEH_TAP" />
+      </intent-filter>
+    </receiver>
+    <receiver android:name=".WidgetBootReceiver" android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+        <action android:name="android.intent.action.SCREEN_ON" />
+      </intent-filter>
+    </receiver>
+  </application>
+</manifest>

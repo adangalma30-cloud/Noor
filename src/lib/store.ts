@@ -1,7 +1,19 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
-import type { City, MethodId, PrayerKey, Progress, Settings } from '../types';
+import type {
+  City,
+  DhikrSlot,
+  HomeCardId,
+  MethodId,
+  PrayerKey,
+  PrayerOverride,
+  Progress,
+  ReminderId,
+  ReminderPref,
+  Settings,
+} from '../types';
 import { newSequence, normalizeSequence } from './tasbeeh';
+import { DEFAULT_REMINDER_PREFS } from './reminders';
 
 const SETTINGS_KEY = 'noor.settings.v1';
 const PROGRESS_KEY = 'noor.progress.v1';
@@ -37,6 +49,28 @@ export const DEFAULT_SETTINGS: Settings = {
   vibrateEnabled: true,
   vibrateOnCount: false,
   vibrateOnTarget: true,
+  prayerOverrides: {},
+  preserveOverridesOnMove: true,
+  reminders: DEFAULT_REMINDER_PREFS,
+  reminderSound: 'default',
+  reminderVibrate: true,
+  homeCards: {
+    nextPrayer: true,
+    schedule: true,
+    ramadan: true,
+    verse: true,
+    dhikr: true,
+    quranProgress: true,
+    hijri: true,
+    qibla: true,
+  },
+  mawlidDisplay: false,
+  ramadanManualDate: null,
+  ramadanModeAuto: true,
+  ramadanModeActive: false,
+  laylatulQadrOddNights: true,
+  jummahKahf: true,
+  premium: false,
 };
 
 export const DEFAULT_PROGRESS: Progress = {
@@ -48,6 +82,9 @@ export const DEFAULT_PROGRESS: Progress = {
   namesFavs: {},
   tasbeehSeq: newSequence(),
   dhikrStats: {},
+  fastingLog: {},
+  adhkarLog: {},
+  duaFavs: {},
 };
 
 let settings: Settings = DEFAULT_SETTINGS;
@@ -89,6 +126,16 @@ export async function loadPersistedState(): Promise<void> {
     namesFavs: progress.namesFavs ?? {},
     tasbeehSeq: normalizeSequence(progress.tasbeehSeq),
     dhikrStats: progress.dhikrStats ?? {},
+    fastingLog: progress.fastingLog ?? {},
+    adhkarLog: progress.adhkarLog ?? {},
+    duaFavs: progress.duaFavs ?? {},
+  };
+  settings = {
+    ...settings,
+    reminders: { ...DEFAULT_REMINDER_PREFS, ...(settings.reminders ?? {}) },
+    homeCards: { ...DEFAULT_SETTINGS.homeCards, ...(settings.homeCards ?? {}) },
+    prayerOverrides: settings.prayerOverrides ?? {},
+    preserveOverridesOnMove: settings.preserveOverridesOnMove ?? true,
   };
   emit();
 }
@@ -132,6 +179,44 @@ export function toggleNameFav(key: string): void {
   if (namesFavs[key]) delete namesFavs[key];
   else namesFavs[key] = true;
   updateProgress({ namesFavs });
+}
+
+export function setReminderPref(id: ReminderId, patch: Partial<ReminderPref>): void {
+  const reminders = { ...settings.reminders, [id]: { ...settings.reminders[id], ...patch } };
+  updateSettings({ reminders });
+}
+
+export function toggleHomeCard(id: HomeCardId): void {
+  const homeCards = { ...settings.homeCards, [id]: !settings.homeCards[id] };
+  updateSettings({ homeCards });
+}
+
+export function setPrayerOverride(key: PrayerKey, override: PrayerOverride | null): void {
+  const prayerOverrides = { ...settings.prayerOverrides };
+  if (override) prayerOverrides[key] = override;
+  else delete prayerOverrides[key];
+  updateSettings({ prayerOverrides });
+}
+
+export function setAdhkarDone(dateKey: string, slot: DhikrSlot, done: boolean): void {
+  const day = { ...(progress.adhkarLog[dateKey] ?? {}) };
+  if (done) day[slot] = true;
+  else delete day[slot];
+  updateProgress({ adhkarLog: { ...progress.adhkarLog, [dateKey]: day } });
+}
+
+export function setFasting(dateKey: string, fasted: boolean): void {
+  const fastingLog = { ...progress.fastingLog };
+  if (fasted) fastingLog[dateKey] = true;
+  else delete fastingLog[dateKey];
+  updateProgress({ fastingLog });
+}
+
+export function toggleDuaFav(id: string): void {
+  const duaFavs = { ...progress.duaFavs };
+  if (duaFavs[id]) delete duaFavs[id];
+  else duaFavs[id] = true;
+  updateProgress({ duaFavs });
 }
 
 export function logPrayer(dateKey: string, prayer: PrayerKey, value: boolean): void {

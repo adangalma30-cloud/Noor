@@ -33,7 +33,9 @@ export default function CalendarScreen() {
     return cells;
   }, [view]);
 
-  const events = eventsForHijriMonth(view.m);
+  const events = eventsForHijriMonth(view.m).filter(
+    (e) => settings.mawlidDisplay || !e.name.includes('Mawlid'),
+  );
   const shift = (delta: number) => {
     let m = view.m + delta;
     let y = view.y;

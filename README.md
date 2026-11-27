@@ -1,10 +1,15 @@
 # NOOR — Your Daily Prayer Companion
 
-> **0.0.4** — install reliability: per-architecture APKs (arm64-v8a, armeabi-v7a, x86_64, x86)
-> plus a universal fallback, release (non-debuggable) builds, and an automated adb install &
-> launch test on an Android emulator; **Smart Tasbeeh**: default 4-Dhikr sequence
-> (SubhanAllah · Astaghfirullah · Alhamdulillah · Allahu Akbar) with automatic advancement at
-> the target, custom sequences/targets, vibration settings, daily statistics and session restore.
+> **0.0.5** — smart features, personalization & monetization foundation: **editable prayer
+> times** (per-prayer manual adjustment with ±1/±5 nudges, reset, calculated-vs-adjusted badges,
+> preserve-on-move), **Ramadan** (offline countdown, Ramadan mode with suhoor/iftar reminders,
+> fasting tracker, Laylat al-Qadr in the last ten nights), **daily features** (Verse of the Day,
+> Dua of the Day, adhkar progress, Jummah reminder, Quran goal + streaks), **smart
+> notifications** (prayer alerts, daily reminders, Ramadan milestones — scheduled on-device,
+> restored after restart), a **customisable home dashboard**, **home-screen widgets**
+> (next prayer, today's times, Ramadan, Tasbeeh counter), and a **NOOR Premium foundation**
+> (no fake purchases; everything essential stays free) with a voluntary **Support NOOR** page.
+> 0.0.4: per-architecture APKs + release builds + automated emulator install test; Smart Tasbeeh.
 
 A complete, **offline-first** Islamic prayer app for Android (iOS-ready), built with React Native + Expo.
 No accounts, no subscriptions, no internet required — everything works in airplane mode.
@@ -16,11 +21,38 @@ No accounts, no subscriptions, no internet required — everything works in airp
 - 12 calculation methods (Muslim World League, Egyptian, Umm al-Qura, ISNA, Karachi, Diyanet…)
 - Shafi'i (standard) and Hanafi Asr
 - Manual city selection from a bundled database of 34,000+ cities, or GPS
+- **Editable prayer times (0.0.5)**: edit any prayer with a native time picker or ±1/±5-minute
+  nudges; the edited time drives the notification *and* the Adhan alarm; other prayers are never
+  touched; "Reset to calculated time" per prayer or globally; calculated-vs-adjusted badges;
+  adjustments survive restarts, and moving location or changing the calculation method offers to
+  keep or reset them
 - Live countdown to the next prayer, sunrise display, 12/24-hour clock
 - Notifications at prayer time **and** a configurable reminder before (5–30 min)
 - The adhan plays as the notification sound at prayer time — **with the app closed and the phone locked**
 - Per-prayer adhan assignment and per-prayer on/off toggles
 - Exact alarms (AlarmManager) with a boot receiver — alarms survive device restarts
+
+**Smart notifications (0.0.5)**
+- Prayer-time alerts and early warnings, morning/evening adhkar, daily Quran reminder,
+  Jummah (Fridays, optional Surah Al-Kahf note), Ramadan milestones (30/14/7/1 days),
+  suhoor (configurable lead before Fajr), iftar (Maghrib) and Laylat al-Qadr in the last ten nights
+- Every reminder has its own enable switch and schedule; sound and vibration options
+- Scheduled on-device — they fire with the app closed and are re-registered after device restart;
+  device notification settings always win
+
+**Ramadan (0.0.5)**
+- Fully offline countdown (days + hours + minutes) with expected first day (Hijri-derived),
+  preparation message and Eid al-Fitr countdown; auto-rolls to the next Ramadan after the season
+- Manual ±1-day moon-sighting adjustment for the expected first day
+- Ramadan mode (auto during Ramadan or manual): suhoor/iftar reminders, fasting tracker,
+  Laylat al-Qadr reminders in the final ten nights, quick access to Quran, adhkar and daily dhikr
+
+**Daily features (0.0.5)**
+- Verse of the Day (Arabic, transliteration, translation, surah:ayah reference, bookmark, share) —
+  text always read from the verified local Quran database, never generated
+- Dua of the Day from the bundled authentic duas collection (bookmarkable)
+- Daily adhkar progress (morning / evening / before sleeping / after prayer)
+- Jummah reminder (customisable time) and a daily Quran goal with streaks
 
 **Adhan library**
 - 10 bundled, properly licensed recordings: a complete five-per-prayer set from Doha
@@ -49,13 +81,36 @@ No accounts, no subscriptions, no internet required — everything works in airp
   mark complete → advance → reset), targets 10/33/34/99/custom, add/reorder/remove phrases,
   daily statistics, and progress that survives app restarts
 - Qibla compass (device magnetometer + computed bearing)
-- Hijri calendar with Islamic events (Umm al-Qura style conversion, ±2 day adjustment)
+- Hijri calendar with Islamic events (Umm al-Qura style conversion, **±1 day adjustment (0.0.5)**;
+  Mawlid al-Nabi shown only if enabled in Settings)
 - Morning & evening Adhkar and post-prayer Adhkar with counters
 - Daily Duas and 99 Names of Allah — with (v0.0.3) an interactive **Asma ul Husna** screen:
   all 99 names with Arabic (RTL), transliteration, English meaning, a short explanation of
   each name, search, favourites and **per-name authentic pronunciation audio** (99 individual
   recordings bundled offline — play, replay and stop; no streaming, no TTS, no downloads)
 - Prayer tracker with streaks and a monthly view
+
+**Home dashboard & widgets (0.0.5)**
+- Customisable home dashboard: choose which cards appear — next-prayer countdown, today's
+  schedule, Ramadan countdown, daily verse & reminder, dhikr shortcuts, Quran progress,
+  Hijri date, Qibla shortcut
+- Four home-screen widgets (Android): next prayer + countdown, today's prayer times,
+  Ramadan countdown, and a Tasbeeh quick counter (tap to count)
+- Widgets are battery-conscious: refresh on state changes, on screen-on, and on an inexact
+  minute tick; they hold their state in SharedPreferences and need no internet
+
+**NOOR Premium foundation (0.0.5)**
+- Everything essential — prayer times, notifications, the Quran (Arabic, translation,
+  transliteration), basic audio, the 99 Names, Tasbeeh, Qibla, Ramadan countdown and
+  offline essentials — is **free forever**, never gated
+- Premium (optional, later): themes, advanced personalization, expanded recitation libraries,
+  extra audio collections, advanced listening controls, multiple Dhikr routines, detailed stats,
+  extra widget designs
+- **No fake payment screens.** Purchases will run through Google Play Billing when Premium
+  launches; until then the app says so honestly. Restore purchases is wired to the same
+  entitlement interface
+- **Support NOOR** is a voluntary page — no pressure, no interruptions during worship, no
+  misleading claims, no mandatory payments
 
 **Design**
 - Premium dark-green / emerald / gold / white interface, light & dark themes
@@ -163,9 +218,12 @@ import recordings you must have the rights to use them.
 app.json                  Expo config (permissions, notification sounds, icons)
 src/app/                  Screens (expo-router): tabs + tools + surah reader
 src/lib/                  prayer.ts (adhan), schedule.ts (alarms), hijri.ts, qibla.ts,
-                          store.ts (local persistence), library.ts (audio registry), audio.ts
+                          store.ts (local persistence), library.ts (audio registry), audio.ts,
+                          prayerOverrides.ts, ramadan.ts, daily.ts, reminderSpecs.ts,
+                          reminders.ts, premium.ts, widgets.ts (0.0.5)
 src/data/                 Quran text (114 surahs), English translation, cities, adhkar,
                           duas, 99 names, bundled audio registry
+modules/noor-widget/      Android home-screen widgets (Kotlin AppWidgetProviders + RemoteViews)
 assets/audio/             Bundled adhan + recitation recordings
 assets/images/            Icons and splash (generated artwork)
 scripts/fetch-recitations.py  Downloads the full CC0 recitation sets for import
@@ -178,12 +236,20 @@ scripts/fetch-recitations.py  Downloads the full CC0 recitation sets for import
 - [x] Prayer times validated against published Nairobi references (MWL 18°/17°, Shafi'i Asr)
 - [x] Hijri conversion validated against Umm al-Qura (11 Nov 2026 = 1 Jumada al-Akhirah 1448)
 - [x] Quran text integrity: exactly 6,236 ayahs across 114 surahs
+- [x] 0.0.5 logic tests: 25/25 (`scripts/run-005-tests.sh`) — override math, Ramadan countdown
+      & milestones, verse-of-day determinism, streaks, reminder schedules, premium entitlement
+- [x] Startup smoke tests: 7/7 (`scripts/run-startup-smoke.sh`) — timeout, corrupt data,
+      storage failure paths
+- [x] Smart Tasbeeh tests: 11/11 (`scripts/run-tasbeeh-tests.sh`)
 - [ ] On-device: adhan with the app closed / phone locked (uses Android notification sound)
 - [ ] On-device: alarms after device restart (boot receiver + reschedule-on-launch)
 - [ ] On-device: full airplane-mode pass (all core features)
+- [ ] On-device: widget rendering on the home screen + tap-to-count Tasbeeh widget
+      (receivers, layouts and state sync are built and merged; home-screen behaviour and
+      battery impact need a physical device — not verified here)
+- [ ] On-device: Samsung-specific battery/behaviour checks
 
-The two unchecked items need a physical Android device — walk through them after installing
-the APK.
+Items marked `[ ]` need a physical Android device — walk through them after installing the APK.
 
 ## License
 
