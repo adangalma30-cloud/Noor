@@ -16,7 +16,7 @@ import org.json.JSONObject
 class NoorWidgetModule : Module() {
 
   @JS
-  fun setState(json: String) {
+  suspend fun setState(json: String) {
     val ctx = androidContext
     val state = jsonToMap(JSONObject(json))
     NoorWidgetStore.write(ctx, state)
@@ -25,12 +25,12 @@ class NoorWidgetModule : Module() {
   }
 
   @JS
-  fun refresh() {
+  suspend fun refresh() {
     WidgetRenderer.refreshAll(androidContext)
   }
 
   @JS
-  fun resetTasbeeh() {
+  suspend fun resetTasbeeh() {
     NoorWidgetStore.resetTasbeeh(androidContext)
     WidgetRenderer.refreshAll(androidContext)
   }
